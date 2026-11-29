@@ -43,9 +43,9 @@ body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15p
   padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-top:calc(14px + env(safe-area-inset-top,0px));padding-bottom:calc(92px + env(safe-area-inset-bottom,0px))}
 .wrap{max-width:760px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
 h1,h2,h3{font-family:var(--display);font-weight:800;letter-spacing:.01em;margin:0;text-wrap:balance;line-height:1.05;text-transform:uppercase}
-h1{font-size:clamp(36px,10vw,54px)} h2{font-size:23px} h3{font-size:18px}
+h1{font-size:clamp(36px,10vw,54px)} h2{font-size:27px} h3{font-size:19px;letter-spacing:.02em}
 p{margin:0}
-.eyebrow{font-size:11.5px;text-transform:uppercase;letter-spacing:.11em;color:var(--muted);font-weight:600}
+.eyebrow{font-size:11.5px;text-transform:uppercase;letter-spacing:.12em;color:var(--muted);font-weight:700}
 .sub{color:var(--ink-2)} .small{font-size:13px} .tiny{font-size:12px}
 .num{font-variant-numeric:tabular-nums}
 .big{font-family:var(--display);font-weight:800;font-size:34px;line-height:1}
@@ -55,7 +55,7 @@ p{margin:0}
 .grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .stat{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:11px 12px;display:flex;flex-direction:column;gap:2px;min-width:0}
-.stat .big{font-size:30px}
+.stat .big{font-size:32px}
 .pill{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;padding:3px 9px;border-radius:999px;white-space:nowrap}
 .pill.easy{background:color-mix(in srgb,var(--easy) 16%,transparent);color:var(--easy)}
 .pill.quality{background:color-mix(in srgb,var(--quality) 16%,transparent);color:var(--quality)}
@@ -120,6 +120,18 @@ th{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute
 th:first-child,td:first-child{text-align:left}
 tr.fast td{background:color-mix(in srgb,var(--quality) 9%,transparent)}
 .zones{display:flex;height:16px;border-radius:6px;overflow:hidden}
+/* settimane per zona */
+.wz{display:flex;flex-direction:column;gap:12px}
+.wz .wk{display:grid;grid-template-columns:74px minmax(0,1fr) 92px;gap:10px;align-items:center}
+.wz .wk .lab{font-weight:700;font-size:13px;line-height:1.15}
+.wz .wk .lab small{display:block;font-weight:500;font-size:11.5px;color:var(--muted)}
+.wz .wk .bar{display:flex;height:18px;border-radius:5px;overflow:hidden;background:var(--bg)}
+.wz .wk .val{text-align:right;font-size:12px;color:var(--ink-2);line-height:1.2}
+.wz .wk .val b{display:block;font-family:var(--display);font-weight:800;font-size:20px;color:var(--ink)}
+.wz .wk.cur .lab{color:var(--accent)}
+.wzhead{display:flex;gap:14px;align-items:flex-end;flex-wrap:wrap}
+.wzhead .big{font-size:44px}
+.split{display:flex;height:10px;border-radius:5px;overflow:hidden}
 .coach{display:flex;flex-direction:column;gap:8px}
 .coach p{font-size:14px;padding:10px 12px;border-radius:10px;background:var(--bg)}
 .coach p strong{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.08em;margin-bottom:2px}
@@ -188,6 +200,15 @@ nav.bar button[aria-current="page"]{color:var(--accent)}
       <div class="stat"><span class="eyebrow">Settimana</span><span class="big num" id="wkKm">–</span><span class="tiny sub" id="wkNote"></span></div>
       <div class="stat"><span class="eyebrow">Mese</span><span class="big num" id="moKm">–</span><span class="tiny sub" id="moNote"></span></div>
       <div class="stat"><span class="eyebrow">Da giugno</span><span class="big num" id="totKm">–</span><span class="tiny sub" id="totNote"></span></div>
+    </div>
+    <div class="panel" id="wzPanel">
+      <div class="row between"><div><span class="eyebrow">Carico per zone</span><h2>La settimana</h2></div><span class="pill mute" id="wzPill">–</span></div>
+      <div class="wzhead"><div><span class="big num" id="wzLoad">–</span><span class="tiny sub" style="display:block">carico rispetto alla media delle 3 settimane prima</span></div></div>
+      <div><div class="split" id="wzSplit"></div><div class="row between tiny sub" style="margin-top:4px"><span id="wzEasy"></span><span id="wzMid"></span><span id="wzHard"></span></div></div>
+      <p class="small sub md" id="wzText"></p>
+      <div class="wz" id="wzWeeks"></div>
+      <div class="legend"><span><i class="sw" style="background:var(--muted)"></i>Z1</span><span><i class="sw" style="background:var(--easy)"></i>Z2</span><span><i class="sw" style="background:var(--long)"></i>Z3</span><span><i class="sw" style="background:var(--warn)"></i>Z4</span><span><i class="sw" style="background:var(--hr)"></i>Z5</span></div>
+      <p class="note">Minuti di corsa per zona di battito. Il carico pesa ogni minuto per la sua zona (Z1×1 … Z5×5). Per le corse senza dettaglio uso il battito medio.</p>
     </div>
     <div class="panel advice">
       <span class="eyebrow">Il consiglio del coach</span>
@@ -366,11 +387,47 @@ function renderActs(){
   $("#actList").innerHTML=list.length?list.map(actRow).join(""):`<p class="empty">Nessuna attività ancora.</p>`;
   $("#moreActs").textContent=showAll?"Mostra solo le ultime":"Mostra tutto lo storico ("+A.length+")";
   $("#moreActs").hidden=A.length<=8;
-  drawMonthly(R);renderRecords(R);renderProgress();renderPride(R);
+  renderWeekZones(R);drawMonthly(R);renderRecords(R);renderProgress();renderPride(R);
 }
 $("#moreActs").onclick=()=>{showAll=!showAll;renderActs()};
 document.addEventListener("click",e=>{const a=e.target.closest("[data-act]");if(a){lastScroll=scrollY;openDetail(a.dataset.act)}});
 
+
+function weekZones(R){
+  const ZL=Object.values(DET).find(d=>d.zlow?.length)?.zlow||[101,121,141,162,182];
+  const wk={};
+  R.forEach(a=>{const k=ymd(monday(D(a.date)));const z=(wk[k]=wk[k]||{z:[0,0,0,0,0],km:0,n:0});z.km+=a.km;z.n++;
+    const d=DET[a.id];
+    if(d&&d.zones?.length===5&&d.zones.some(v=>v>0)){const tot=d.zones.reduce((x,y)=>x+y,0),f=tot?a.s/tot:1;d.zones.forEach((v,i)=>z.z[i]+=v*Math.min(f,1.15)/60)}
+    else{let i=0;ZL.forEach((b,j)=>{if((a.hr||0)>=b)i=j});z.z[i]+=a.s/60}});
+  return wk;
+}
+function renderWeekZones(R){
+  const wk=weekZones(R),m0=monday(new Date()),keys=[];
+  for(let i=5;i>=0;i--){const d=new Date(m0);d.setDate(d.getDate()-7*i);keys.push(ymd(d))}
+  const load=z=>z.z.reduce((s,v,i)=>s+v*(i+1),0),mins=z=>z.z.reduce((a,b)=>a+b,0);
+  const W=keys.map(k=>wk[k]||{z:[0,0,0,0,0],km:0,n:0});
+  const cur=W[5],prev=W.slice(2,5).map(load),base=prev.reduce((a,b)=>a+b,0)/(prev.filter(v=>v>0).length||1);
+  const r=base?load(cur)/base:null,day=(new Date().getDay()+6)%7+1;
+  $("#wzLoad").textContent=r==null?"–":kmf(r,2)+"×";
+  const pill=$("#wzPill");let txt,cls;
+  if(r==null){txt="pochi dati";cls="mute"}else if(r>1.5){txt="sovraccarico";cls="warn"}else if(r>1.25){txt="settimana spinta";cls="warn"}else if(r>=0.8){txt="in linea";cls="good"}else{txt=day<7?"settimana in corso":"scarico";cls="mute"}
+  pill.textContent=txt;pill.className="pill "+cls;
+  const tm=mins(cur)||1,e=(cur.z[0]+cur.z[1])/tm,mid=cur.z[2]/tm,h=(cur.z[3]+cur.z[4])/tm;
+  const col=["var(--muted)","var(--easy)","var(--long)","var(--warn)","var(--hr)"];
+  $("#wzSplit").innerHTML=cur.z.map((v,i)=>`<div style="width:${v/tm*100}%;background:${col[i]}"></div>`).join("");
+  $("#wzEasy").innerHTML=`<b style="color:var(--easy)">${Math.round(e*100)}%</b> facile (Z1-Z2)`;$("#wzMid").innerHTML=`<b style="color:var(--long)">${Math.round(mid*100)}%</b> Z3`;$("#wzHard").innerHTML=`<b style="color:var(--warn)">${Math.round(h*100)}%</b> forte (Z4-Z5)`;
+  const hard=Math.round(cur.z[3]+cur.z[4]);
+  $("#wzText").innerHTML=r==null?"":`${kmf(cur.km)} km in ${cur.n} ${cur.n===1?"corsa":"corse"}, ${hms(mins(cur)*60).replace(/:\d\d$/,"")} ore di corsa, di cui <b>${hard} minuti</b> in Z4-Z5. `+
+   (r>1.25?"Più di un quarto sopra le settimane precedenti: la prossima tienila più leggera.":r>=0.8?"In linea con le settimane precedenti: il corpo può assorbirla.":day<7?"La settimana non è finita: il confronto vale la domenica.":"Più leggera del solito: buona per recuperare.")+
+   (h>0.35?" Tanto tempo in Z4-Z5: per la maratona serve più corsa facile.":"");
+  const mx=Math.max(...W.map(mins),1);
+  $("#wzWeeks").innerHTML=W.map((z,i)=>{const d=new Date(keys[i]+"T12:00"),e2=new Date(d);e2.setDate(e2.getDate()+6);const L=load(z),pr=W.slice(Math.max(0,i-3),i).map(load).filter(v=>v>0),b=pr.length?pr.reduce((a,c)=>a+c,0)/pr.length:0;
+    const lab=d.getDate()+"-"+e2.getDate()+" "+e2.toLocaleDateString("it-IT",{month:"short"});
+    return `<div class="wk${i===5?" cur":""}"><div class="lab">${i===5?"Questa":lab}<small>${i===5?lab:z.n+" corse"}</small></div>
+      <div class="bar" style="width:${Math.max(4,mins(z)/mx*100)}%">${z.z.map((v,j)=>`<div style="width:${mins(z)?v/mins(z)*100:0}%;background:${col[j]}"></div>`).join("")}</div>
+      <div class="val num"><b>${kmf(z.km)} km</b>${Math.round(mins(z))}' · ${b?kmf(L/b,1)+"×":"–"}</div></div>`}).join("");
+}
 function drawMonthly(R){
   const box=$("#monthly");box.innerHTML="";
   const map={};(ARCH.months||[]).forEach(m=>map[m[0]]={km:m[1],src:"s"});
