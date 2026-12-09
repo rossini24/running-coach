@@ -184,6 +184,20 @@ nav.bar button{background:none;border:0;color:var(--muted);font:600 11.5px var(-
 nav.bar button svg{width:23px;height:23px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 nav.bar button[aria-current="page"]{color:var(--accent)}
 @media (max-width:420px){.kv{grid-template-columns:repeat(2,minmax(0,1fr))}#tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.stat .big{font-size:26px}}
+.mpMapBox{position:relative;border-radius:14px;overflow:hidden;border:1px solid var(--line);background:#0b0f12}
+#mpMap{height:min(62vh,560px);width:100%;background:#0b0f12}
+.mpLegend{position:absolute;left:10px;bottom:10px;z-index:500;background:rgba(10,14,17,.82);color:#e9f0f3;border-radius:10px;padding:6px 9px;font-size:11px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;max-width:calc(100% - 20px)}
+.mpLegend i{display:inline-block;width:16px;height:4px;border-radius:2px;margin-right:3px;vertical-align:middle}
+.mpList{display:flex;flex-direction:column;gap:6px}
+.mpItem{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:8px 10px;border-radius:10px;background:color-mix(in srgb,var(--accent) 6%,transparent);border:1px solid var(--line);cursor:pointer;text-align:left;color:inherit;font:inherit;width:100%}
+.mpItem b{font-family:var(--display);font-size:22px;line-height:1;font-weight:800}
+.mpItem .l{display:flex;flex-direction:column;min-width:0}
+.mpItem .l span:first-child{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#mpModes .chip.on,#mpFilters .chip.on,#mpPlaces .chip.on{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+.leaflet-popup-content{font:13px/1.45 var(--body);margin:10px 12px}
+.leaflet-popup-content b.n{font-family:var(--display);font-size:26px;display:block;line-height:1}
+.leaflet-popup-content a{cursor:pointer}
+nav.bar .in{grid-template-columns:repeat(5,1fr)!important}
 </style>
 </head>
 <body>
@@ -301,6 +315,53 @@ nav.bar button[aria-current="page"]{color:var(--accent)}
     </div>
   </section>
 
+  <!-- MAPPA -->
+  <section class="tab" id="t-mappa" hidden>
+    <div class="panel" id="mpGate">
+      <h2>Le tue strade</h2>
+      <p class="sub small">Le tracce sono cifrate: inserisci la password una volta, poi il telefono se la ricorda.</p>
+      <form id="mpForm" class="row">
+        <input id="mpPw" type="password" autocomplete="current-password" placeholder="Password della mappa" style="flex:1;min-width:0">
+        <button class="btn primary" type="submit">Sblocca</button>
+      </form>
+      <p class="tiny" id="mpErr" style="color:var(--bad)" hidden></p>
+    </div>
+    <div id="mpBody" hidden style="display:flex;flex-direction:column;gap:14px">
+      <div class="mpMapBox">
+        <div id="mpMap"></div>
+        <div class="mpLegend" id="mpLegend"></div>
+      </div>
+      <div class="row" id="mpModes">
+        <button class="chip on" data-m="heat">Heatmap</button>
+        <button class="chip" data-m="lines">Tutte le tracce</button>
+        <button class="chip" data-m="new">Prima volta</button>
+      </div>
+      <div class="row" id="mpFilters">
+        <button class="chip on" data-f="all">Sempre</button>
+        <button class="chip" data-f="2026">2026</button>
+        <button class="chip" data-f="90">Ultimi 3 mesi</button>
+        <button class="chip" data-f="30">Ultimo mese</button>
+        <button class="chip" data-f="walk" title="Includi camminate ed escursioni">+ camminate</button>
+      </div>
+      <div class="row" id="mpPlaces"></div>
+      <div class="grid3" id="mpTiles"></div>
+      <div class="panel">
+        <h3>I tratti più battuti</h3>
+        <p class="tiny sub">Esclusi i dintorni di casa, dove passi sempre. Tocca un punto qualsiasi della mappa per vedere quante volte ci sei passato.</p>
+        <div id="mpTop" class="mpList"></div>
+      </div>
+      <div class="panel">
+        <h3>Le corse che hanno scoperto più strade</h3>
+        <div id="mpNew" class="mpList"></div>
+      </div>
+      <div class="panel">
+        <h3>Dove hai corso</h3>
+        <div id="mpRegions" class="mpList"></div>
+      </div>
+      <p class="tiny sub" style="text-align:center">Mappa © OpenStreetMap · stile © CARTO · tracce Garmin da giugno 2026</p>
+    </div>
+  </section>
+
   <!-- COACH -->
   <section class="tab" id="t-coach" hidden>
     <div class="panel">
@@ -328,6 +389,7 @@ nav.bar button[aria-current="page"]{color:var(--accent)}
     <button data-tab="attivita" aria-current="page"><svg viewBox="0 0 24 24"><path d="M13 4a2 2 0 1 0 0 .01M7 21l3-6 3 2v5M10 15l1-5 4 3 3-1M8 10l3-2"/></svg>Attività</button>
     <button data-tab="salute"><svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/><path d="M5 12h3l2-3 3 6 2-3h4"/></svg>Salute</button>
     <button data-tab="piano"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4M8 14h3M8 17h6"/></svg>Piano</button>
+    <button data-tab="mappa"><svg viewBox="0 0 24 24"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/></svg>Mappa</button>
     <button data-tab="coach"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/></svg>Coach</button>
   </div>
 </nav>
@@ -339,7 +401,7 @@ const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 const mmss=s=>s==null?"–":Math.floor(s/60)+":"+String(Math.round(s%60)).padStart(2,"0");
 const pace=(km,s)=>mmss(s/km);
 const hms=s=>{s=Math.round(s);const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return (h?h+":"+String(m).padStart(2,"0"):m)+":"+String(x).padStart(2,"0")};
-const D=s=>new Date(s+"T12:00");
+const D=s=>new Date(String(s).slice(0,10)+"T12:00");
 const kmf=(v,d=1)=>(+v).toFixed(d).replace(".",",");
 const ymd=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
 const monday=d=>{const x=new Date(d);x.setHours(12,0,0,0);x.setDate(x.getDate()-((x.getDay()+6)%7));return x};
@@ -356,10 +418,10 @@ const acts=()=>HIST.rows.map(r=>({id:r[0],date:r[1],time:r[2],name:r[3],sport:r[
 const runType=a=>NOTES[a.id]?.type||(a.km>=17?"long":/TEMPO|THRESHOLD|VO2MAX|ANAEROBIC/.test(a.lab||"")?"quality":"easy");
 
 // ---------- navigation ----------
-const TITLES={attivita:"Attività",salute:"Salute",piano:"Piano",coach:"Coach",detail:"Attività"};
+const TITLES={attivita:"Attività",salute:"Salute",piano:"Piano",mappa:"Mappa",coach:"Coach",detail:"Attività"};
 let curTab="attivita";
 function go(t,keep){curTab=t;$$("nav.bar button").forEach(b=>b.dataset.tab===(t==="detail"?"attivita":t)?b.setAttribute("aria-current","page"):b.removeAttribute("aria-current"));
-  $$(".tab").forEach(s=>s.hidden=s.id!=="t-"+t);$("#pageTitle").textContent=TITLES[t];if(!keep)scrollTo(0,0);
+  $$(".tab").forEach(s=>s.hidden=s.id!=="t-"+t);$("#pageTitle").textContent=TITLES[t];if(!keep)scrollTo(0,0);if(t==="mappa"&&window.mpReady)mpOpen();
   if(t!=="detail")try{localStorage.setItem("vm-tab",t)}catch(e){}}
 $$("nav.bar button").forEach(b=>b.onclick=()=>go(b.dataset.tab));
 $("#backBtn").onclick=()=>{go("attivita");if(lastScroll)scrollTo(0,lastScroll)};
@@ -754,7 +816,7 @@ document.addEventListener("click",async e=>{const d=e.target.closest("[data-del]
 // ---------- data ----------
 function status(t){const n=$("#status");n.textContent=t||"";n.hidden=!t}
 function renderAll(){
-  if(S.updated)$("#sync").textContent="Running Coach · dati al "+fdate(S.updated,{day:"numeric",month:"long"});
+  if(S.updated)$("#sync").textContent="Running Coach · dati al "+fdate(S.updated,{day:"numeric",month:"long"})+(String(S.updated).length>10?", "+String(S.updated).slice(11,16):"");
   $("#advTitle").textContent=S.advice?.title||"–";$("#advBody").innerHTML=md(S.advice?.body||"");
   renderActs();renderHealth();renderPlan();
 }
@@ -825,6 +887,152 @@ function openClaude(q,focusId){
 $("#send").onclick=()=>openClaude($("#ask").value);
 $("#starters").onclick=e=>{const b=e.target.closest("button");if(b)openClaude(b.textContent)};
 function ask(q,focusId){openClaude(q,focusId)}
+// ---------- MAPPA: tracce cifrate, heatmap, statistiche ----------
+const MP={acts:null,map:null,layers:[],hl:null,mode:"heat",flt:"all",walk:false,place:null,G:null,CELL:22};
+const b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+async function mpDecrypt(pw){
+  const r=await fetch("tracks.enc?t="+Date.now(),{cache:"no-store"});if(!r.ok)throw new Error("net");
+  const e=await r.json(),te=new TextEncoder();
+  const base=await crypto.subtle.importKey("raw",te.encode(pw),"PBKDF2",false,["deriveKey"]);
+  const key=await crypto.subtle.deriveKey({name:"PBKDF2",salt:b64(e.salt),iterations:e.it,hash:"SHA-256"},base,{name:"AES-GCM",length:256},false,["decrypt"]);
+  const pt=await crypto.subtle.decrypt({name:"AES-GCM",iv:b64(e.iv)},key,b64(e.ct));
+  return JSON.parse(new TextDecoder().decode(pt));
+}
+function mpDecode(s){const P=[];let i=0,la=0,lo=0;while(i<s.length){for(const k of[0,1]){let b,sh=0,r=0;do{b=s.charCodeAt(i++)-63;r|=(b&31)<<sh;sh+=5}while(b>=32);const d=r&1?~(r>>1):r>>1;k?lo+=d:la+=d}P.push([la/1e5,lo/1e5])}return P}
+const mpDist=(a,b)=>{const t=Math.PI/180,dl=(b[0]-a[0])*t,dn=(b[1]-a[1])*t,x=Math.sin(dl/2)**2+Math.cos(a[0]*t)*Math.cos(b[0]*t)*Math.sin(dn/2)**2;return 12742000*Math.asin(Math.sqrt(Math.min(1,x)))};
+const mpDLat=MP.CELL/111320;
+const mpCell=p=>{const dLon=MP.CELL/(111320*Math.cos(p[0]*Math.PI/180));return Math.floor(p[0]/mpDLat)+":"+Math.floor(p[1]/dLon)};
+const mpCellC=k=>{const[a,b]=k.split(":").map(Number),la=(a+.5)*mpDLat,dLon=MP.CELL/(111320*Math.cos(la*Math.PI/180));return[la,(b+.5)*dLon]};
+async function mpUnlock(pw,silent){
+  const x=$("#mpErr");
+  try{const d=await mpDecrypt(pw);MP.acts=d.acts.map(a=>({...a,P:mpDecode(a.p)}));try{localStorage.setItem("rc-map-pw",pw)}catch(e){}}
+  catch(e){if(!silent){x.hidden=false;x.textContent=e.message==="net"?"Non riesco a scaricare le tracce, riprova.":"Password sbagliata."}return}
+  $("#mpGate").hidden=true;$("#mpBody").hidden=false;
+  try{await mpInit()}catch(e){$("#mpGate").hidden=false;x.hidden=false;x.textContent="Non riesco a caricare la mappa: controlla la connessione e riapri la schermata.";MP.acts=null}
+}
+$("#mpForm").onsubmit=e=>{e.preventDefault();mpUnlock($("#mpPw").value.trim())};
+function mpLoadLeaflet(){
+  if(window.L)return Promise.resolve();
+  return new Promise((ok,ko)=>{const c=document.createElement("link");c.rel="stylesheet";c.href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css";document.head.appendChild(c);
+    const s=document.createElement("script");s.src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js";s.onload=ok;s.onerror=ko;document.head.appendChild(s)});
+}
+async function mpInit(){
+  await mpLoadLeaflet();
+  if(!MP.map){
+    MP.map=L.map("mpMap",{preferCanvas:true,zoomControl:true,attributionControl:false});
+    L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png",{maxZoom:19,subdomains:"abcd"}).addTo(MP.map);
+    MP.rend=L.canvas({padding:.3});
+    MP.map.on("click",mpClick);
+  }
+  $$("#mpModes .chip").forEach(b=>b.onclick=()=>{MP.mode=b.dataset.m;$$("#mpModes .chip").forEach(x=>x.classList.toggle("on",x===b));mpDraw()});
+  $$("#mpFilters .chip").forEach(b=>b.onclick=()=>{if(b.dataset.f==="walk"){MP.walk=!MP.walk;b.classList.toggle("on",MP.walk)}else{MP.flt=b.dataset.f;$$("#mpFilters .chip:not([data-f=walk])").forEach(x=>x.classList.toggle("on",x===b))}mpCompute();mpDraw(true);mpStats()});
+  mpCompute();mpPlaces();mpDraw(true);mpStats();
+  setTimeout(()=>MP.map.invalidateSize(),60);
+}
+function mpSel(){
+  const now=new Date(),lim=MP.flt==="90"?90:MP.flt==="30"?30:null;
+  return MP.acts.filter(a=>(MP.walk||a.s==="run")&&(MP.flt!=="2026"||a.d.startsWith("2026"))&&(!lim||(now-new Date(a.d))/864e5<=lim));
+}
+// griglia: per ogni cella le attività che ci passano; km nuovi per attività
+function mpCompute(){
+  const A=mpSel(),G=new Map();let tot=0,uniq=0;
+  A.forEach((a,ai)=>{a.newKm=0;a.km2=0;const seen=new Set();
+    for(let i=1;i<a.P.length;i++){const p=a.P[i-1],q=a.P[i],d=mpDist(p,q);a.km2+=d;const n=Math.max(1,Math.ceil(d/8));
+      for(let s=0;s<n;s++){const f=(s+.5)/n,pt=[p[0]+(q[0]-p[0])*f,p[1]+(q[1]-p[1])*f],k=mpCell(pt),step=d/n;
+        if(!seen.has(k)){seen.add(k);let g=G.get(k);if(!g){g={n:0,a:[]};G.set(k,g);a.newKm+=MP.CELL*.785;uniq+=MP.CELL*.785}g.n++;g.a.push(ai)}
+      }}
+    tot+=a.km2});
+  MP.A=A;MP.G=G;MP.tot=tot/1000;MP.uniq=uniq/1000;
+}
+const MP_B=[[1,"#1f4e9c"],[2,"#2f86d8"],[4,"#26c6da"],[8,"#ffd54a"],[16,"#ff8a3d"],[30,"#ffffff"]];
+const mpBucket=n=>{let i=0;MP_B.forEach((b,j)=>{if(n>=b[0])i=j});return i};
+function mpDraw(fit){
+  const m=MP.map;MP.layers.forEach(l=>m.removeLayer(l));MP.layers=[];if(MP.hl){m.removeLayer(MP.hl);MP.hl=null}
+  const A=MP.A,leg=$("#mpLegend");
+  if(MP.mode==="lines"){
+    A.forEach(a=>MP.layers.push(L.polyline(a.P,{renderer:MP.rend,color:"#4fb0dc",weight:2.2,opacity:.55,interactive:false}).addTo(m)));
+    leg.innerHTML=`<span><i style="background:#4fb0dc"></i>${A.length} attività</span>`;
+  }else{
+    // spezza ogni traccia in pezzi dello stesso colore
+    const groups=MP_B.map(()=>[]),newG=[];
+    A.forEach((a,ai)=>{let cur=null,ci=-1,k=0;
+      for(let i=1;i<a.P.length;i++){const p=a.P[i-1],q=a.P[i],c=mpCell([(p[0]+q[0])/2,(p[1]+q[1])/2]),g=MP.G.get(c);
+        let b;if(MP.mode==="new")b=g&&g.a[0]===ai?1:0;else b=mpBucket(g?g.n:1);
+        if(b!==ci){cur=[p];(MP.mode==="new"?(newG[b]=newG[b]||[]):groups[b]).push(cur);ci=b}cur.push(q)}});
+    if(MP.mode==="new"){
+      if(newG[0])MP.layers.push(L.polyline(newG[0],{renderer:MP.rend,color:"#3a4a55",weight:2,opacity:.7,interactive:false}).addTo(m));
+      if(newG[1])MP.layers.push(L.polyline(newG[1],{renderer:MP.rend,color:"#3fcf73",weight:3,opacity:.9,interactive:false}).addTo(m));
+      leg.innerHTML=`<span><i style="background:#3fcf73"></i>strada fatta per la prima volta in quell'uscita</span>`;
+    }else{
+      groups.forEach((g,i)=>{if(!g.length)return;
+        if(i>=3)MP.layers.push(L.polyline(g,{renderer:MP.rend,color:MP_B[i][1],weight:7,opacity:.18,interactive:false}).addTo(m));
+        MP.layers.push(L.polyline(g,{renderer:MP.rend,color:MP_B[i][1],weight:i>=3?3.2:2.4,opacity:.9,interactive:false}).addTo(m))});
+      leg.innerHTML=MP_B.map((b,i)=>`<span><i style="background:${b[1]}"></i>${i===MP_B.length-1?b[0]+"+":b[0]+(MP_B[i+1][0]-b[0]>1?"-"+(MP_B[i+1][0]-1):"")}</span>`).join("")+"<span>passaggi</span>";
+    }
+  }
+  if(fit&&A.length)mpFitPlace();
+}
+function mpFitPlace(){
+  const A=MP.place?MP.A.filter(a=>a.r===MP.place):MP.A;if(!A.length)return;
+  // se nessun luogo scelto, inquadra il luogo con più attività recenti
+  let S=A;if(!MP.place){const last=MP.A[MP.A.length-1].r;S=MP.A.filter(a=>a.r===last)}
+  MP.map.fitBounds(L.latLngBounds(S.flatMap(a=>[a.P[0],a.P[a.P.length-1],a.P[a.P.length>>1]]).concat(S.flatMap(a=>a.P.filter((_,i)=>i%20===0)))),{padding:[18,18]});
+}
+function mpPlaces(){
+  const c={};MP.acts.forEach(a=>c[a.r]=(c[a.r]||0)+1);
+  const ks=Object.keys(c).sort((x,y)=>c[y]-c[x]);
+  $("#mpPlaces").innerHTML=ks.map(k=>`<button class="chip" data-p="${esc(k)}">${esc(k)} · ${c[k]}</button>`).join("");
+  $$("#mpPlaces .chip").forEach(b=>b.onclick=()=>{MP.place=MP.place===b.dataset.p?null:b.dataset.p;$$("#mpPlaces .chip").forEach(x=>x.classList.toggle("on",x.dataset.p===MP.place));mpFitPlace()});
+}
+function mpHighlight(ai){
+  const a=MP.A[ai];if(MP.hl)MP.map.removeLayer(MP.hl);
+  MP.hl=L.polyline(a.P,{renderer:MP.rend,color:"#ffffff",weight:4,opacity:1,interactive:false}).addTo(MP.map);
+  MP.map.fitBounds(MP.hl.getBounds(),{padding:[20,20]});$("#mpMap").scrollIntoView({behavior:"smooth",block:"center"});
+}
+function mpClick(e){
+  const p=[e.latlng.lat,e.latlng.lng],k=mpCell(p),[a,b]=k.split(":").map(Number);let best=null;
+  for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){const g=MP.G.get((a+i)+":"+(b+j));if(g&&(!best||g.n>best.n))best=g}
+  if(!best){MP.map.closePopup();return}
+  const L2=[...new Set(best.a)].map(i=>MP.A[i]),f=L2[0],l=L2[L2.length-1];
+  const list=L2.slice(-6).reverse().map(x=>`<a data-ai="${MP.A.indexOf(x)}">${fdate(x.d,{day:"numeric",month:"short",year:"2-digit"})} · ${esc(x.n)}</a>`).join("<br>");
+  const pop=L.popup({maxWidth:260}).setLatLng(e.latlng).setContent(`<b class="n">${best.n}</b>${best.n===1?"passaggio":"passaggi"}<br><span style="opacity:.75">prima volta ${fdate(f.d,{day:"numeric",month:"long",year:"numeric"})}${L2.length>1?"<br>ultima "+fdate(l.d,{day:"numeric",month:"long",year:"numeric"}):""}</span><div style="margin-top:6px">${list}${L2.length>6?"<br>…e altre "+(L2.length-6):""}</div>`).openOn(MP.map);
+  setTimeout(()=>pop.getElement()?.querySelectorAll("a[data-ai]").forEach(x=>x.onclick=()=>{MP.map.closePopup();mpHighlight(+x.dataset.ai)}),0);
+}
+function mpStats(){
+  const A=MP.A,G=MP.G;
+  const regions={},countries=new Set();A.forEach(a=>{(regions[a.r]=regions[a.r]||{n:0,km:0,last:a.d});regions[a.r].n++;regions[a.r].km+=a.km2/1000;regions[a.r].last=a.d;if(a.c)countries.add(a.c);
+    if(a.P.some(p=>p[0]>43.723&&p[0]<43.752&&p[1]>7.409&&p[1]<7.44))countries.add("Monaco")});
+  let max=0;G.forEach(g=>{if(g.n>max)max=g.n});
+  const longest=A.reduce((m,a)=>a.km2>(m?.km2||0)?a:m,null);
+  const tile=(l,v,s)=>`<div class="stat"><span class="eyebrow">${l}</span><span class="big num">${v}</span><span class="tiny sub">${s}</span></div>`;
+  // tratti più battuti: celle top distanti almeno 400 m tra loro
+  const starts={};A.forEach(a=>{const k=mpCell(a.P[0]).split(":").map(v=>Math.round(v/10)).join(":");(starts[k]=starts[k]||[]).push(a.P[0])});
+  const homes=Object.values(starts).filter(v=>v.length>=3).map(v=>v[0]);
+  const top=[...G.entries()].sort((x,y)=>y[1].n-x[1].n),pick=[];
+  for(const [k,g] of top){const c=mpCellC(k);if(homes.some(h=>mpDist(h,c)<450))continue;if(pick.every(p=>mpDist(p.c,c)>400))pick.push({c,g});if(pick.length>=5)break}
+  $("#mpTiles").innerHTML=[
+    tile("Km totali",kmf(MP.tot,0),A.length+" uscite"),
+    tile("Strade diverse",kmf(MP.uniq,0)+" km",Math.round(MP.uniq/MP.tot*100)+"% del totale"),
+    tile("Punto più battuto",pick[0]?pick[0].g.n:max,"passaggi, fuori casa"),
+    tile("Luoghi",Object.keys(regions).length,[...countries].join(", ")),
+    tile("Uscita più lunga",kmf((longest?.km2||0)/1000,1),longest?fdate(longest.d,{day:"numeric",month:"short"}):""),
+    tile("Esplorato","+"+kmf(A.filter(a=>(new Date()-new Date(a.d))/864e5<=30).reduce((s,a)=>s+a.newKm,0)/1000,1)+" km","strade nuove negli ultimi 30 giorni")].join("");
+  $("#mpTop").innerHTML=pick.map((p,i)=>{const a=MP.A[p.g.a[p.g.a.length-1]];return `<button class="mpItem" data-i="${i}"><span class="l"><span>${i+1}. vicino a ${esc(a.r)}</span><span class="tiny sub">ultima volta ${fdate(a.d,{day:"numeric",month:"short"})}</span></span><b>${p.g.n}×</b></button>`}).join("");
+  $$("#mpTop .mpItem").forEach(b=>b.onclick=()=>{const p=pick[+b.dataset.i];MP.map.setView(p.c,16);$("#mpMap").scrollIntoView({behavior:"smooth",block:"center"});mpClick({latlng:L.latLng(p.c[0],p.c[1])})});
+  const nw=A.map((a,i)=>({a,i})).sort((x,y)=>y.a.newKm-x.a.newKm).slice(0,5);
+  $("#mpNew").innerHTML=nw.map(({a,i})=>`<button class="mpItem" data-ai="${i}"><span class="l"><span>${esc(a.n)}</span><span class="tiny sub">${fdate(a.d,{day:"numeric",month:"short",year:"numeric"})} · ${esc(a.r)} · ${Math.round(a.newKm/a.km2*100)}% nuovo</span></span><b>${kmf(a.newKm/1000,1)}</b></button>`).join("");
+  $$("#mpNew .mpItem").forEach(b=>b.onclick=()=>mpHighlight(+b.dataset.ai));
+  const R=Object.entries(regions).sort((x,y)=>y[1].km-x[1].km);
+  $("#mpRegions").innerHTML=R.map(([k,v])=>`<button class="mpItem" data-p="${esc(k)}"><span class="l"><span>${esc(k)}</span><span class="tiny sub">${v.n} ${v.n===1?"uscita":"uscite"} · ultima ${fdate(v.last,{day:"numeric",month:"short",year:"numeric"})}</span></span><b>${kmf(v.km,0)} km</b></button>`).join("");
+  $$("#mpRegions .mpItem").forEach(b=>b.onclick=()=>{MP.place=b.dataset.p;$$("#mpPlaces .chip").forEach(x=>x.classList.toggle("on",x.dataset.p===MP.place));mpFitPlace();$("#mpMap").scrollIntoView({behavior:"smooth",block:"center"})});
+}
+function mpOpen(){
+  if(MP.acts){setTimeout(()=>MP.map&&MP.map.invalidateSize(),60);return}
+  let pw=null;try{pw=localStorage.getItem("rc-map-pw")}catch(e){}
+  if(pw)mpUnlock(pw,true);
+}
+
+window.mpReady=true;if(curTab==="mappa")mpOpen();
 </script>
 </body>
 </html>
