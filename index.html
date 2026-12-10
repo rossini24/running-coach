@@ -221,6 +221,31 @@ nav.bar .in{grid-template-columns:repeat(5,1fr)!important}
 .maplibregl-ctrl-attrib{background:rgba(9,13,16,.7)!important;color:#8d9ca5!important;font-size:10px}
 .maplibregl-ctrl-attrib a{color:#8d9ca5!important}
 .maplibregl-ctrl-attrib-button{filter:invert(1)}
+.tdy{position:relative;overflow:hidden;border-radius:20px;padding:18px;display:flex;flex-direction:column;gap:14px;color:#eef3f5;
+  background:radial-gradient(120% 90% at 100% 0%,color-mix(in srgb,var(--accent) 45%,transparent),transparent 60%),radial-gradient(90% 80% at 0% 100%,color-mix(in srgb,var(--long) 30%,transparent),transparent 60%),#0d171c;
+  border:1px solid color-mix(in srgb,var(--accent) 25%,#1c2a31);box-shadow:0 18px 40px -22px color-mix(in srgb,var(--accent) 60%,transparent)}
+.tdy .top{display:flex;gap:14px;align-items:center}
+.tdy .ring2{width:86px;height:86px;flex:none}
+.tdy .eyebrow{color:#9fb3bc}
+.tdy h2{font-size:25px;color:#fff}
+.tdy .sess{display:flex;flex-direction:column;gap:4px;padding:12px 14px;border-radius:14px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.08)}
+.tdy .sess b{font-size:16px}
+.tdy .sess span{font-size:13.5px;color:#c3cfd5}
+.tdy .chips{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.tdy .chips div{display:flex;flex-direction:column;gap:1px;padding:9px 10px;border-radius:12px;background:rgba(255,255,255,.05)}
+.tdy .chips b{font:800 22px/1 var(--display);color:#fff}
+.tdy .chips span{font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:#9fb3bc;font-weight:700}
+.tdy .chips i{font-style:normal;font-size:11px;color:#9fb3bc}
+.tdy .adv{font-size:14px;color:#dbe4e8;display:flex;flex-direction:column;gap:6px}
+.tdy .adv[hidden]{display:none!important}
+.tdy .row2{display:flex;gap:8px;flex-wrap:wrap}
+.tdy .tbtn{font:600 13px var(--body);color:#eef3f5;background:rgba(255,255,255,.1);border:0;border-radius:999px;padding:8px 13px;cursor:pointer}
+.tdy .tbtn.pri{background:var(--accent);color:var(--on-accent)}
+.tdy .new{display:flex;gap:10px;align-items:center;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,var(--good) 18%,transparent);border:1px solid color-mix(in srgb,var(--good) 40%,transparent);font-size:13.5px}
+@media (max-width:420px){.tdy .chips{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.act{grid-template-columns:46px minmax(0,1fr) 44px auto!important}
+.act .thumb{width:44px;height:44px;border-radius:10px;background:var(--bg);border:1px solid var(--line);display:block}
+.map.ml{height:320px;border-radius:12px;overflow:hidden;background:#0b1116}
 </style>
 </head>
 <body>
@@ -232,6 +257,7 @@ nav.bar .in{grid-template-columns:repeat(5,1fr)!important}
 
   <!-- ATTIVITÀ -->
   <section class="tab" id="t-attivita">
+    <div class="tdy" id="today"></div>
     <div class="pride" id="pride"></div>
     <div class="grid3">
       <div class="stat"><span class="eyebrow">Settimana</span><span class="big num" id="wkKm">–</span><span class="tiny sub" id="wkNote"></span></div>
@@ -453,7 +479,7 @@ function md(t){const lines=esc(t).split(/\n/);let out="",ul=false;
     if(b){if(!ul){out+="<ul>";ul=true}out+="<li>"+b[1]+"</li>";continue}if(ul){out+="</ul>";ul=false}if(l.trim())out+="<p>"+l+"</p>"}
   if(ul)out+="</ul>";return out}
 
-let ARCH={months:[],pbs:[]},S={},HIST={rows:[]},HEALTH={rows:[],vo2:[]},NOTES={},REQS=[],DET={},db=null,sample=null,showAll=false;
+let AUTO={},ARCH={months:[],pbs:[]},S={},HIST={rows:[]},HEALTH={rows:[],vo2:[]},NOTES={},REQS=[],DET={},db=null,sample=null,showAll=false;
 const acts=()=>HIST.rows.map(r=>({id:r[0],date:r[1],time:r[2],name:r[3],sport:r[4],km:r[5],s:r[6],hr:r[7],mx:r[8],up:r[9],lab:r[10],te:r[11]}));
 const runType=a=>NOTES[a.id]?.type||(a.km>=17?"long":/TEMPO|THRESHOLD|VO2MAX|ANAEROBIC/.test(a.lab||"")?"quality":"easy");
 
@@ -474,7 +500,7 @@ function actRow(a){
   return `<button class="act" data-act="${esc(a.id)}"><div class="d num">${d.getDate()}<small>${d.toLocaleDateString("it-IT",{month:"short"})}</small></div>
    <div style="min-width:0;display:flex;flex-direction:column;gap:2px"><div class="row" style="flex-wrap:nowrap;gap:7px;min-width:0"><i class="dot" style="background:var(--${ty})"></i><span class="t">${esc(NOTES[a.id]?.title||a.name)}</span></div>
    <span class="m num">${isRun?pace(a.km,a.s)+"/km · ":""}${hms(a.s)}${a.hr?" · "+a.hr+" bpm":""}${DET[a.id]||S.detailIds?.includes(a.id)?" · <span style='color:var(--accent)'>GPS</span>":""}</span></div>
-   <div class="k num">${kmf(a.km)}<small>km</small></div></button>`;
+   ${thumb(a.id)}<div class="k num">${kmf(a.km)}<small>km</small></div></button>`;
 }
 function renderActs(){
   const A=acts(),R=A.filter(a=>a.sport==="run");
@@ -644,7 +670,7 @@ function renderDetail(a,d){
   }
   h+=`<div class="panel"><div class="row"><button class="btn primary" data-askrun="${esc(a.id)}">Chiedi al coach su questa attività</button></div></div>`;
   $("#detail").innerHTML=h;
-  if(d&&d.ser&&d.ser.lat.length>3)drawMapProfile(d);
+  window.detMarker=null;if(d&&d.ser&&d.ser.lat.length>3){drawMapProfile(d);detailMap(d)}
 }
 document.addEventListener("click",e=>{const b=e.target.closest("[data-askrun]");if(b){const a=acts().find(x=>x.id===b.dataset.askrun);if(a)ask(`Valuta la mia attività del ${fdate(a.date,{day:"numeric",month:"long"})} (${NOTES[a.id]?.title||a.name}): cosa è andato bene, il punto critico, cosa cambio la prossima volta.`,a.id)}});
 
@@ -694,7 +720,7 @@ function drawMapProfile(d){
   const ro=$("#readout");
   const move=ev=>{const r=ps.getBoundingClientRect(),cx=((ev.touches?ev.touches[0].clientX:ev.clientX)-r.left)/r.width*PW;
     const dv=Math.max(0,Math.min(dmax,(cx-ml)/(PW-ml-mr)*dmax));let i=0;while(i<N-1&&dist[i]<dv)i++;
-    cross.setAttribute("x1",xs(dist[i]));cross.setAttribute("x2",xs(dist[i]));marker.setAttribute("cx",px(i));marker.setAttribute("cy",py(i));
+    cross.setAttribute("x1",xs(dist[i]));cross.setAttribute("x2",xs(dist[i]));marker.setAttribute("cx",px(i));marker.setAttribute("cy",py(i));window.detMarker&&window.detMarker(i);
     ro.innerHTML=`<span>km <b>${kmf(dist[i],2)}</b></span><span>passo <b>${P[i]?mmss(P[i]):"–"}</b></span><span>FC <b>${S0.hr[i]??"–"}</b></span><span>quota <b>${S0.el[i]!=null?Math.round(S0.el[i])+" m":"–"}</b></span>${S0.cad?.[i]?`<span>cad <b>${S0.cad[i]}</b></span>`:""}`};
   hit.addEventListener("pointermove",move);hit.addEventListener("pointerdown",move);hit.addEventListener("touchmove",move,{passive:true});
 }
@@ -858,12 +884,12 @@ function status(t){const n=$("#status");n.textContent=t||"";n.hidden=!t}
 function renderAll(){
   if(S.updated)$("#sync").textContent="Running Coach · dati al "+fdate(S.updated,{day:"numeric",month:"long"})+(String(S.updated).length>10?", "+String(S.updated).slice(11,16):"");
   $("#advTitle").textContent=S.advice?.title||"–";$("#advBody").innerHTML=md(S.advice?.body||"");
-  renderActs();renderHealth();renderPlan();
+  renderTodayCard();renderActs();renderHealth();renderPlan();
 }
 renderAll();
 async function loadData(){
   try{const r=await fetch("data.json?t="+Date.now(),{cache:"no-store"});if(!r.ok)throw 0;const d=await r.json();
-    S=d.state||{};HIST=d.history||{rows:[]};HEALTH=d.health||{rows:[],vo2:[]};ARCH=d.archive||{months:[],pbs:[]};NOTES=d.notes||{};DET=d.details||{};
+    S=d.state||{};HIST=d.history||{rows:[]};HEALTH=d.health||{rows:[],vo2:[]};ARCH=d.archive||{months:[],pbs:[]};NOTES=d.notes||{};DET=d.details||{};AUTO=d.auto||{};
     status("");renderAll();
   }catch(e){status("Non riesco a scaricare i dati: controlla la connessione.")}
 }
@@ -927,6 +953,69 @@ function openClaude(q,focusId){
 $("#send").onclick=()=>openClaude($("#ask").value);
 $("#starters").onclick=e=>{const b=e.target.closest("button");if(b)openClaude(b.textContent)};
 function ask(q,focusId){openClaude(q,focusId)}
+
+// ---------- OGGI ----------
+function thumb(id){const d=DET[id];if(!d||!d.ser||!d.ser.lat)return `<span></span>`;
+  const la=d.ser.lat,lo=d.ser.lon,ix=la.map((v,i)=>i).filter(i=>la[i]!=null&&lo[i]!=null);if(ix.length<3)return `<span></span>`;
+  const k=Math.cos(la[ix[0]]*Math.PI/180),X=ix.map(i=>lo[i]*k),Y=ix.map(i=>la[i]);
+  const x0=Math.min(...X),x1=Math.max(...X),y0=Math.min(...Y),y1=Math.max(...Y),s=Math.max(x1-x0,y1-y0)||1e-6,sc=34/s,ox=(44-(x1-x0)*sc)/2,oy=(44-(y1-y0)*sc)/2;
+  const pts=X.map((x,j)=>((x-x0)*sc+ox).toFixed(1)+","+(44-((Y[j]-y0)*sc+oy)).toFixed(1)).join(" ");
+  const ty=NOTES[id]?.type||"easy";
+  return `<svg class="thumb" viewBox="0 0 44 44" aria-hidden="true"><polyline points="${pts}" fill="none" stroke="var(--${ty==="other"?"accent":ty})" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>`}
+function renderTodayCard(){
+  const T=HEALTH.today||{},n=T.night||{},r=T.ready||{},b=T.bb||{},box=$("#today");if(!box)return;
+  const now=new Date(),td=ymd(now),ses=(S.plan?.sessions||[]).find(s=>s.date===td),next=(S.plan?.sessions||[]).find(s=>s.date>td);
+  const hm=m=>m?Math.floor(m/60)+"h"+String(Math.round(m%60)).padStart(2,"0"):"–";
+  const sc=r.score??null,C=2*Math.PI*36,col=sc>=70?"#3fcf73":sc>=40?"#f0b43a":"#fb8a4c";
+  const greet=now.getHours()<12?"Buongiorno":now.getHours()<18?"Buon pomeriggio":"Buonasera";
+  const pend=(AUTO.pending||[]).map(id=>acts().find(a=>a.id===id)).filter(Boolean);
+  const fresh=T.date===td;
+  box.innerHTML=`<div class="top">
+     <svg class="ring2" viewBox="0 0 86 86"><circle cx="43" cy="43" r="36" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="8"/>
+       ${sc!=null?`<circle cx="43" cy="43" r="36" fill="none" stroke="${col}" stroke-width="8" stroke-linecap="round" stroke-dasharray="${C*sc/100} ${C}" transform="rotate(-90 43 43)"/>`:""}
+       <text x="43" y="47" text-anchor="middle" style="fill:#fff;font:800 28px var(--display)">${sc??"–"}</text><text x="43" y="62" text-anchor="middle" style="fill:#9fb3bc;font:700 7px var(--body);letter-spacing:.06em">PRONTEZZA</text></svg>
+     <div style="display:flex;flex-direction:column;gap:4px;min-width:0"><span class="eyebrow">${now.toLocaleDateString("it-IT",{weekday:"long",day:"numeric",month:"long"})}</span>
+       <h2>${greet}, Luca</h2><span class="small" style="color:#c3cfd5">${esc(r.level||"")}${r.recH?` · recupero ancora ${r.recH} ore`:r.score!=null?" · recuperato":""}${!fresh&&T.date?` · dati del ${fdate(T.date)}`:""}</span></div></div>
+   ${pend.length?`<div class="new"><span style="font-size:18px">🏃</span><span><b>${pend.length===1?"Nuova uscita importata":"Nuove uscite importate"}</b>: ${pend.map(a=>esc(a.name)+" ("+kmf(a.km)+" km)").join(", ")}. Il commento del coach arriva a breve.</span></div>`:""}
+   <div class="sess"><span class="eyebrow" style="color:#9fb3bc">${ses?"Oggi":"Prossimo"}</span><b>${esc((ses||next)?.title||"Nessun allenamento in programma")}</b>${(ses||next)?.text?`<span>${esc((ses||next).text)}</span>`:""}${!ses&&next?`<span>${fdate(next.date,{weekday:"long",day:"numeric",month:"short"})}</span>`:""}</div>
+   <div class="chips">
+     <div><span>Sonno</span><b>${hm(n.min)}</b><i>${n.score!=null?"punteggio "+n.score:"–"}</i></div>
+     <div><span>HRV</span><b>${T.hrv?.night??"–"}</b><i>${esc(T.hrv?.status||"")}</i></div>
+     <div><span>Battery</span><b>${b.now??"–"}</b><i>al risveglio ${b.wake??"–"}</i></div>
+     <div><span>FC riposo</span><b>${T.rhr??"–"}</b><i>media 7 gg ${T.rhr7??"–"}</i></div></div>
+   <div class="row2"><button class="tbtn pri" id="tAdv">${esc(S.advice?.title||"Il consiglio del coach")} ›</button><button class="tbtn" id="tHealth">Salute</button><button class="tbtn" id="tAsk">Chiedi al coach</button></div>
+   <div class="adv" id="tAdvBody" hidden>${md(S.advice?.body||"")}</div>`;
+  $("#tAdv").onclick=()=>{const x=$("#tAdvBody");x.hidden=!x.hidden};
+  $("#tHealth").onclick=()=>go("salute");$("#tAsk").onclick=()=>go("coach");
+}
+// mappa del dettaglio corsa con MapLibre (traccia già tagliata 400 m per privacy)
+async function detailMap(d){
+  const box=$("#map");if(!box||!d.ser||!d.ser.lat)return;
+  try{await mpLoadLib();if(!window.maplibregl)return;
+    if(!MP.darkStyle){const r=await fetch("https://tiles.openfreemap.org/styles/positron");MP.darkStyle=mpDarkStyle(await r.json())}
+  }catch(e){return}
+  const S0=d.ser,ix=S0.lat.map((v,i)=>i).filter(i=>S0.lat[i]!=null&&S0.lon[i]!=null);if(ix.length<3)return;
+  const P=S0.p.map(v=>v&&v<600&&v>150?v:null),valid=P.filter(Boolean).sort((a,b)=>a-b);
+  const lo=valid[Math.floor(valid.length*.08)]||240,hi=valid[Math.floor(valid.length*.92)]||420;
+  const cold=[61,143,230],hot=[255,138,61],mix=t=>"rgb("+cold.map((c,j)=>Math.round(c+(hot[j]-c)*t)).join(",")+")";
+  const F=[];for(let j=1;j<ix.length;j++){const i=ix[j],p=P[i]??P[ix[j-1]],t=p?Math.max(0,Math.min(1,(hi-p)/(hi-lo||1))):0;
+    F.push({type:"Feature",properties:{c:mix(t)},geometry:{type:"LineString",coordinates:[[S0.lon[ix[j-1]],S0.lat[ix[j-1]]],[S0.lon[i],S0.lat[i]]]}})}
+  box.innerHTML="";box.classList.add("ml");
+  const m=new maplibregl.Map({container:box,style:JSON.parse(JSON.stringify(MP.darkStyle)),attributionControl:false,interactive:true,cooperativeGestures:true});
+  m.addControl(new maplibregl.AttributionControl({compact:true,customAttribution:"© OpenStreetMap · OpenFreeMap"}),"bottom-right");
+  const b=new maplibregl.LngLatBounds();ix.forEach(i=>b.extend([S0.lon[i],S0.lat[i]]));m.fitBounds(b,{padding:30,duration:0});
+  m.on("load",()=>{
+    m.addSource("r",{type:"geojson",data:{type:"FeatureCollection",features:F}});
+    m.addLayer({id:"rg",type:"line",source:"r",layout:{"line-cap":"round","line-join":"round"},paint:{"line-color":["get","c"],"line-width":12,"line-blur":8,"line-opacity":.35}});
+    m.addLayer({id:"r",type:"line",source:"r",layout:{"line-cap":"round","line-join":"round"},paint:{"line-color":["get","c"],"line-width":4}});
+    const pt=i=>({type:"Feature",geometry:{type:"Point",coordinates:[S0.lon[i],S0.lat[i]]}});
+    m.addSource("se",{type:"geojson",data:{type:"FeatureCollection",features:[{...pt(ix[0]),properties:{c:"#3fcf73"}},{...pt(ix[ix.length-1]),properties:{c:"#ffffff"}}]}});
+    m.addLayer({id:"se",type:"circle",source:"se",paint:{"circle-radius":6,"circle-color":["get","c"],"circle-stroke-color":"#0b1116","circle-stroke-width":2.5}});
+    m.addSource("mk",{type:"geojson",data:{type:"FeatureCollection",features:[]}});
+    m.addLayer({id:"mk",type:"circle",source:"mk",paint:{"circle-radius":8,"circle-color":"#4fb0dc","circle-stroke-color":"#fff","circle-stroke-width":3}});
+    window.detMarker=i=>{if(S0.lat[i]!=null)m.getSource("mk").setData(pt(i))};
+  });
+}
 // ---------- MAPPA: tracce cifrate, MapLibre + OpenFreeMap, heatmap, statistiche ----------
 const MP={acts:null,map:null,mode:"heat",flt:"all",walk:false,place:null,G:null,CELL:22,base:"dark",t3d:false,anim:null};
 const b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
