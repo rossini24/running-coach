@@ -49,9 +49,8 @@ files=[(H+'/raw/',f) for f in os.listdir(H+'/raw')]+([(H+'/raw_strava/',f) for f
 for dd,f in sorted(files):
     aid=f[:-5];P=json.load(open(dd+f))
     # drop GPS glitches (jumps >200 m between consecutive points)
-    Q=[P[0]] if P else []
-    for p in P[1:]:
-        if dist(Q[-1],p)<200: Q.append(p)
+    # togli solo i punti isolati sballati (salto avanti e subito indietro), non i buchi del segnale
+    Q=[p for i,p in enumerate(P) if not (0<i<len(P)-1 and dist(P[i-1],p)>200 and dist(p,P[i+1])>200 and dist(P[i-1],P[i+1])<200)]
     if len(Q)<10: continue
     m=meta.get(aid) or extra.get(aid)
     if not m: continue

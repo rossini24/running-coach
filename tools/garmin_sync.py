@@ -288,9 +288,9 @@ def main():
                 if poly and mpw:
                     if tracks is None:
                         tracks = dec(json.load(open(TRACKS)), mpw)
-                    Q = [poly[0]]
-                    for p in poly[1:]:
-                        if dist(Q[-1], p) < 200: Q.append(p)
+                    # togli solo i punti isolati sballati, non i buchi del segnale
+                    Q = [p for i, p in enumerate(poly) if not (0 < i < len(poly) - 1 and dist(poly[i - 1], p) > 200
+                                                             and dist(p, poly[i + 1]) > 200 and dist(poly[i - 1], poly[i + 1]) < 200)]
                     if len(Q) >= 10:
                         rg, co = region(Q)
                         km = sum(dist(Q[i - 1], Q[i]) for i in range(1, len(Q))) / 1000
