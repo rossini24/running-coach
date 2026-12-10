@@ -1,0 +1,38 @@
+name: Sincronizza Garmin
+on:
+  schedule:
+    - cron: "17 5-22/2 * * *"   # ogni 2 ore, dalle 6-7 a mezzanotte circa (ora italiana)
+  workflow_dispatch: {}
+permissions:
+  contents: write
+  pages: write
+concurrency:
+  group: garmin-sync
+  cancel-in-progress: false
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install "garminconnect==0.3.22" cryptography
+      - name: Scarica i dati da Garmin
+        env:
+          STATE_KEY: ${{ secrets.STATE_KEY }}
+          GARMIN_TOKENS: ${{ secrets.GARMIN_TOKENS }}
+          MAP_PW: ${{ secrets.MAP_PW }}
+        run: python tools/garmin_sync.py
+      - name: Pubblica
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "Garmin sync"
+          git config user.email "actions@users.noreply.github.com"
+          git add data.json tracks.enc garmin.enc
+          if git diff --cached --quiet; then echo "niente di nuovo"; exit 0; fi
+          git commit -m "Sync Garmin $(TZ=Europe/Rome date '+%d/%m %H:%M')"
+          git push
+          gh api -X POST "repos/${GITHUB_REPOSITORY}/pages/builds" || true
