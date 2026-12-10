@@ -46,6 +46,5 @@
    "km": 1.5,
    "note": "facile"
   }
- ],
- "esito": "errore: TypeError: ExecutableStep() takes no arguments"
+ ]
 }
