@@ -1,7 +1,7 @@
 name: Sincronizza Garmin
 on:
   schedule:
-    - cron: "17 5-22/2 * * *"   # ogni 2 ore, dalle 6-7 a mezzanotte circa (ora italiana)
+    - cron: "17,47 5-23 * * *"   # ogni mezz'ora dalle 6 a mezzanotte e mezza (ora italiana; GitHub usa UTC)
   workflow_dispatch: {}
 permissions:
   contents: write
