@@ -10,7 +10,7 @@ meta={r[0]:r for r in D['history']['rows']}
 extra=json.load(open(H+'/extra_meta.json')) if os.path.exists(H+'/extra_meta.json') else {}
 REG=[(45.767,9.256,'Brianza','Italia'),(45.597,12.872,'Caorle','Italia'),(43.591,7.126,'Antibes','Francia'),
      (35.67,139.703,'Tokyo','Giappone'),(43.73,7.354,'Nizza e Monaco','Francia'),(26.219,127.672,'Okinawa','Giappone'),
-     (45.523,9.208,'Milano','Italia'),(45.46,9.19,'Milano','Italia')]
+     (45.523,9.208,'Milano','Italia'),(45.46,9.19,'Milano','Italia'),(45.695,6.92,'La Thuile','Italia'),(51.525,-0.124,'Londra','Regno Unito'),(45.046,6.694,'Bardonecchia','Italia')]
 def region(P):
     la=sum(p[0] for p in P)/len(P);lo=sum(p[1] for p in P)/len(P)
     best=min(REG,key=lambda r:(r[0]-la)**2+(r[1]-lo)**2)
@@ -45,8 +45,9 @@ def enc(P):
         pl,pn=a,b
     return ''.join(out)
 acts=[]
-for f in sorted(os.listdir(H+'/raw')):
-    aid=f[:-5];P=json.load(open(H+'/raw/'+f))
+files=[(H+'/raw/',f) for f in os.listdir(H+'/raw')]+([(H+'/raw_strava/',f) for f in os.listdir(H+'/raw_strava')] if os.path.isdir(H+'/raw_strava') else [])
+for dd,f in sorted(files):
+    aid=f[:-5];P=json.load(open(dd+f))
     # drop GPS glitches (jumps >200 m between consecutive points)
     Q=[P[0]] if P else []
     for p in P[1:]:
@@ -58,6 +59,13 @@ for f in sorted(os.listdir(H+'/raw')):
     km=sum(dist(Q[i-1],Q[i]) for i in range(1,len(Q)))/1000
     rg,co=region(Q)
     acts.append({'id':aid,'d':m[1],'t':m[2],'n':(D['notes'].get(aid) or {}).get('title') or m[3],'s':m[4],'km':round(m[5] or km,2),'sec':m[6],'r':rg,'c':co,'p':enc(S)})
+# merge: tieni le attività già in tracks.enc aggiunte dalla sincronizzazione automatica
+try:
+    old=json.load(open(REPO+'/tracks.enc'));d64=base64.b64decode
+    k=PBKDF2HMAC(algorithm=hashes.SHA256(),length=32,salt=d64(old['salt']),iterations=old['it']).derive(PW.encode())
+    prev=json.loads(AESGCM(k).decrypt(d64(old['iv']),d64(old['ct']),None))['acts']
+    have={a['id'] for a in acts};acts+=[a for a in prev if a['id'] not in have]
+except Exception as e: print('merge: niente da unire',e)
 acts.sort(key=lambda a:(a['d'],a['t']))
 blob=json.dumps({'v':1,'acts':acts},ensure_ascii=False,separators=(',',':')).encode()
 salt=os.urandom(16);iv=os.urandom(12)

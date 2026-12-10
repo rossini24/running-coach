@@ -162,7 +162,7 @@ def encpoly(P):
 
 REG = [(45.767, 9.256, "Brianza", "Italia"), (45.597, 12.872, "Caorle", "Italia"), (43.591, 7.126, "Antibes", "Francia"),
        (35.67, 139.703, "Tokyo", "Giappone"), (43.73, 7.354, "Nizza e Monaco", "Francia"), (26.219, 127.672, "Okinawa", "Giappone"),
-       (45.47, 9.19, "Milano", "Italia")]
+       (45.47, 9.19, "Milano", "Italia"), (45.695, 6.92, "La Thuile", "Italia"), (51.525, -0.124, "Londra", "Regno Unito"), (45.046, 6.694, "Bardonecchia", "Italia")]
 
 
 def region(P):
