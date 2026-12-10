@@ -1086,13 +1086,14 @@ async function mpInit(){
     MP.map.addControl(new maplibregl.AttributionControl({compact:true,customAttribution:"© OpenStreetMap · OpenFreeMap"}),"bottom-right");
     MP.map.once("idle",()=>document.querySelector("#mpMap .maplibregl-ctrl-attrib")?.classList.remove("maplibregl-compact-show"));
     MP.map.on("click",mpClick);
-    MP.map.on("style.load",()=>{mpAddLayers();mpDraw(MP.needFit);MP.needFit=false});
+    const restore=()=>{try{if(!MP.map.getSource("trk")){mpAddLayers();mpDraw(MP.needFit);MP.needFit=false;if(MP.hlAi!=null)mpHighlight(MP.hlAi,false,true)}}catch(e){}};
+    MP.map.on("style.load",restore);MP.map.on("styledata",restore);
   }
   $$("#mpModes .chip").forEach(b=>b.onclick=()=>{MP.mode=b.dataset.m;$$("#mpModes .chip").forEach(x=>x.classList.toggle("on",x===b));mpDraw()});
   $$("#mpFilters .chip").forEach(b=>b.onclick=()=>{if(b.dataset.f==="walk"){MP.walk=!MP.walk;b.classList.toggle("on",MP.walk)}else{MP.flt=b.dataset.f;$$("#mpFilters .chip:not([data-f=walk])").forEach(x=>x.classList.toggle("on",x===b))}mpCompute();mpDraw(true);mpStats()});
   $$("#mpView .chip").forEach(b=>b.onclick=async()=>{const v=b.dataset.v;
     if(v==="3d"){MP.t3d=!MP.t3d;b.classList.toggle("on",MP.t3d);mp3d(true);return}
-    MP.base=v;$$("#mpView .chip[data-v=dark],#mpView .chip[data-v=sat]").forEach(x=>x.classList.toggle("on",x.dataset.v===v));MP.map.setStyle(await mpStyle())});
+    if(MP.base===v)return;MP.base=v;$$("#mpView .chip[data-v=dark],#mpView .chip[data-v=sat]").forEach(x=>x.classList.toggle("on",x.dataset.v===v));MP.map.setStyle(await mpStyle(),{diff:false})});
   mpCompute();mpPlaces();mpStats();
   if(MP.map.isStyleLoaded()){mpAddLayers();mpDraw(true)}else MP.needFit=true;
   setTimeout(()=>MP.map.resize(),60);
@@ -1104,7 +1105,7 @@ function mp3d(fly){
 }
 function mpAddLayers(){
   const m=MP.map;if(m.getSource("trk"))return;
-  m.addSource("dem",TERRAIN);
+  if(!m.getSource("dem"))m.addSource("dem",TERRAIN);
   if(MP.base==="dark"){const first=m.getStyle().layers.find(l=>l.type==="symbol");
     m.addLayer({id:"hill",type:"hillshade",source:"dem",paint:{"hillshade-shadow-color":"#05080b","hillshade-highlight-color":"#2b3a44","hillshade-accent-color":"#0b1116","hillshade-exaggeration":.45}},first&&first.id)}
   const empty={type:"FeatureCollection",features:[]};
@@ -1170,11 +1171,11 @@ function mpPlaces(){
   $$("#mpPlaces .chip").forEach(b=>b.onclick=()=>{MP.place=MP.place===b.dataset.p?null:b.dataset.p;$$("#mpPlaces .chip").forEach(x=>x.classList.toggle("on",x.dataset.p===MP.place));mpFitPlace()});
 }
 function mpStopAnim(){if(MP.anim){cancelAnimationFrame(MP.anim);MP.anim=null}}
-function mpHighlight(ai,replay){
-  const a=MP.A[ai],m=MP.map;mpStopAnim();mpDim(true);
+function mpHighlight(ai,replay,keepView){
+  const a=MP.A[ai],m=MP.map;MP.hlAi=ai;mpStopAnim();mpDim(true);
   const full=a.P.map(ll),set=n=>{m.getSource("hl").setData({type:"Feature",geometry:{type:"LineString",coordinates:full.slice(0,Math.max(2,n))}});
     m.getSource("dot").setData({type:"Feature",geometry:{type:"Point",coordinates:full[Math.min(full.length-1,Math.max(0,n-1))]}})};
-  m.fitBounds(mpBounds([a]),{padding:36,duration:800,pitch:MP.t3d?55:0});
+  if(!keepView)m.fitBounds(mpBounds([a]),{padding:36,duration:800,pitch:MP.t3d?55:0});
   $("#mpRun").hidden=false;$("#mpRunName").textContent=a.n;
   $("#mpRunSub").textContent=`${fdate(a.d,{weekday:"short",day:"numeric",month:"long",year:"numeric"})} · ${kmf(a.km2/1000,1)} km · ${a.r} · ${Math.round(a.newKm/a.km2*100)}% strade nuove`;
   $("#mpRunPlay").onclick=()=>mpHighlight(ai,true);$("#mpRunX").onclick=mpClearHl;
@@ -1185,7 +1186,7 @@ function mpHighlight(ai,replay){
   $("#mpMap").scrollIntoView({behavior:"smooth",block:"center"});
 }
 function mpDim(on){const m=MP.map;m.setPaintProperty("trk","line-opacity",on?.35:.95);m.setPaintProperty("trk-glow","line-opacity",on?.04:["interpolate",["linear"],["get","b"],0,.10,2,.25,5,.55])}
-function mpClearHl(){mpStopAnim();mpDim(false);const e={type:"FeatureCollection",features:[]};MP.map.getSource("hl").setData(e);MP.map.getSource("dot").setData(e);$("#mpRun").hidden=true}
+function mpClearHl(){MP.hlAi=null;mpStopAnim();mpDim(false);const e={type:"FeatureCollection",features:[]};MP.map.getSource("hl").setData(e);MP.map.getSource("dot").setData(e);$("#mpRun").hidden=true}
 function mpClick(e){
   const p=[e.lngLat.lat,e.lngLat.lng],k=mpCell(p),[a,b]=k.split(":").map(Number);let best=null;
   for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){const g=MP.G.get((a+i)+":"+(b+j));if(g&&(!best||g.n>best.n))best=g}
