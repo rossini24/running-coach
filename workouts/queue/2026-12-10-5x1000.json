@@ -1,0 +1,50 @@
+{
+ "name": "5×1000 a 4:10-4:15",
+ "date": "2026-12-10",
+ "minutes": 55,
+ "description": "Riscaldamento 2 km + 4 allunghi, 5×1000 m a 4:10-4:15 con 2' di recupero, defaticamento 1,5 km. Ultima ripetuta al massimo a 4:05.",
+ "steps": [
+  {
+   "type": "warmup",
+   "km": 2,
+   "note": "facile"
+  },
+  {
+   "repeat": 4,
+   "steps": [
+    {
+     "type": "interval",
+     "sec": 20,
+     "note": "allungo"
+    },
+    {
+     "type": "recovery",
+     "sec": 60
+    }
+   ]
+  },
+  {
+   "repeat": 5,
+   "steps": [
+    {
+     "type": "interval",
+     "km": 1,
+     "pace": [
+      "4:15",
+      "4:10"
+     ]
+    },
+    {
+     "type": "recovery",
+     "sec": 120,
+     "note": "corsa lentissima o camminata"
+    }
+   ]
+  },
+  {
+   "type": "cooldown",
+   "km": 1.5,
+   "note": "facile"
+  }
+ ]
+}
