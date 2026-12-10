@@ -358,7 +358,7 @@ nav.bar .in{grid-template-columns:repeat(5,1fr)!important}
         <h3>Dove hai corso</h3>
         <div id="mpRegions" class="mpList"></div>
       </div>
-      <p class="tiny sub" style="text-align:center">Mappa © OpenStreetMap · stile © CARTO · tracce Garmin da giugno 2026</p>
+      <p class="tiny sub" style="text-align:center">Mappe © OpenStreetMap e Esri · tracce Garmin da giugno 2026</p>
     </div>
   </section>
 
@@ -920,7 +920,12 @@ async function mpInit(){
   await mpLoadLeaflet();
   if(!MP.map){
     MP.map=L.map("mpMap",{preferCanvas:true,zoomControl:true,attributionControl:false});
-    L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png",{maxZoom:19,subdomains:"abcd"}).addTo(MP.map);
+    const esri=u=>L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/"+u+"/MapServer/tile/{z}/{y}/{x}",{maxZoom:19,maxNativeZoom:16});
+    const dark=L.layerGroup([esri("Canvas/World_Dark_Gray_Base"),esri("Canvas/World_Dark_Gray_Reference")]).addTo(MP.map);
+    const osm=L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19});
+    const sat=esri("World_Imagery");sat.options.maxNativeZoom=18;
+    L.control.layers({"Scura":dark,"Stradale":osm,"Satellite":sat},null,{position:"topright"}).addTo(MP.map);
+    L.control.attribution({prefix:false,position:"topright"}).addAttribution("© OpenStreetMap · Esri").addTo(MP.map);
     MP.rend=L.canvas({padding:.3});
     MP.map.on("click",mpClick);
   }
