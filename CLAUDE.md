@@ -12,4 +12,9 @@ Prendi TUTTI i dati possibili da Garmin (MCP `garmin`, serve il PC collegato) e 
 6. Privacy: taglia i primi e gli ultimi 400 m di ogni traccia GPS prima di pubblicare.
 7. **Mappa** (`tracks.enc`): per ogni attività nuova con GPS chiama `leggi_dati_garmin` con `get_activity_details` (`maxchart` 1, `maxpoly` 6000, `max_caratteri` 3000000), poi `tools/extract.py` e `tools/build.py`. Le tracce sono cifrate (AES-GCM, PBKDF2): la password NON va mai scritta nel repo; se non è in `/home/claude/tracks/.pw`, chiedila a Luca. Le tracce intere stanno solo in `tracks.enc`, mai in chiaro nel repo.
 
+## Aggiornamento automatico (dal 10/12/2026)
+- **Numeri:** la GitHub Action `.github/workflows/garmin.yml` gira ogni 2 ore (6-24) e lancia `tools/garmin_sync.py`: attività nuove (riga, dettaglio, traccia nella mappa), notte, HRV, prontezza, stato, bilanciamento, giornata. Le attività nuove finiscono in `auto.pending`; `auto.synced` è l'ora dell'ultima sincronizzazione. Segreti GitHub: `STATE_KEY`, `GARMIN_TOKENS` (solo primo avvio), `MAP_PW`. I token Garmin aggiornati stanno cifrati in `garmin.enc`.
+- **Testi del coach:** un'attività programmata di Claude (9:37 e 21:37) scrive `notes` per gli id in `auto.pending`, aggiorna `state.advice`, `state.health`, `state.plan`, le note della notte e della prontezza, poi svuota `auto.pending`.
+- **"aggiorna l'app" senza PC:** fai `git pull`, e se `auto.synced` è recente fai solo la parte dei testi del coach. Se serve un dato non ancora sincronizzato e il PC è collegato, usa l'MCP `garmin` come prima.
+
 Regole del coach: niente lunghi lenti imposti fino a febbraio (i lunghi sono a sentimento; se tirati valgono come qualità), non ossessionare con i numeri, segnala sempre il punto critico ma con un dato che dà morale. Maratona di Milano: 4 aprile 2027.
