@@ -186,7 +186,18 @@ hm = lambda ms: datetime.fromtimestamp(ms / 1000, timezone.utc).strftime("%H:%M"
 def health(g, D, today):
     H = D["health"]; t = {"date": today}
     yday = (date.fromisoformat(today) - timedelta(days=1)).isoformat()
-    sl = (safe(g.get_sleep_data, today) or {}).get("dailySleepDTO") or {}
+    raw = safe(g.get_sleep_data, today) or {}
+    sl = raw.get("dailySleepDTO") or {}
+    # pisolini: Garmin li tiene separati dalla notte (es. torni a dormire dopo esserti alzato)
+    naps = []
+    for k, v in raw.items():
+        if "nap" in k.lower() and isinstance(v, list):
+            for x in v:
+                a, b = x.get("napStartTimestampLocal") or x.get("startTimestampLocal"), x.get("napEndTimestampLocal") or x.get("endTimestampLocal")
+                sec = x.get("napTimeSec") or x.get("napTimeSeconds") or ((b - a) / 1000 if a and b else 0)
+                if sec: naps.append({"start": hm(a) if isinstance(a, (int, float)) else str(a)[11:16], "end": hm(b) if isinstance(b, (int, float)) else str(b)[11:16], "min": r(sec / 60)})
+    if not naps and sl.get("napTimeSeconds"):
+        naps.append({"start": None, "end": None, "min": r(sl["napTimeSeconds"] / 60)})
     if sl.get("sleepTimeSeconds"):
         sc = sl.get("sleepScores") or {}; mins = lambda k: r((sl.get(k) or 0) / 60)
         tot = mins("sleepTimeSeconds")
@@ -195,7 +206,8 @@ def health(g, D, today):
                       "q": QUAL.get((sc.get("overall") or {}).get("qualifierKey"), ""), "deep": mins("deepSleepSeconds"), "light": mins("lightSleepSeconds"),
                       "rem": mins("remSleepSeconds"), "awake": mins("awakeSleepSeconds"), "remPct": (sc.get("remPercentage") or {}).get("value"),
                       "deepPct": (sc.get("deepPercentage") or {}).get("value"), "wakes": sl.get("awakeCount"), "resp": r(sl.get("averageRespirationValue")),
-                      "hr": r(sl.get("avgHeartRate")), "stress": r(sl.get("avgSleepStress")), "note": ""}
+                      "hr": r(sl.get("avgHeartRate")), "stress": r(sl.get("avgSleepStress")), "note": "",
+                      "naps": naps, "napMin": sum(x["min"] or 0 for x in naps)}
     hv = safe(g.get_hrv_data, today) or {}; hv = hv.get("hrvSummary", hv) if isinstance(hv, dict) else {}
     b = hv.get("baseline") or {}
     hs = HRVS.get(hv.get("status"), (hv.get("status") or "", None))
@@ -242,7 +254,7 @@ def health(g, D, today):
             t["ready"]["why"] = old["ready"]["why"]
     H["today"] = {**old, **t}
     n = t.get("night") or {}
-    row = [today, (t.get("hrv") or {}).get("night"), b.get("balancedLow"), b.get("balancedUpper"), n.get("min"), n.get("score"),
+    row = [today, (t.get("hrv") or {}).get("night"), b.get("balancedLow"), b.get("balancedUpper"), (n.get("min") or 0) + (n.get("napMin") or 0) or None, n.get("score"),
            n.get("deep"), n.get("rem"), n.get("start"), None, (t.get("ready") or {}).get("score"), t.get("rhr"), hs[1]]
     H["rows"] = [x for x in H["rows"] if x[0] != today] + [row]
     for x in H["rows"]:

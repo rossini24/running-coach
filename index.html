@@ -769,6 +769,7 @@ function renderToday(){
    <div class="legend">${st.map(([l,v,c])=>`<span><i class="sw" style="background:${c}"></i>${l} <b>${hm(v||0)}</b></span>`).join("")}</div>
    <div class="kv"><div><b class="num">${T.hrv?.night??"–"}</b><span>HRV notte · picco ${T.hrv?.high??"–"}</span></div><div><b class="num">${n.hr??"–"}</b><span>FC nel sonno</span></div><div><b class="num">${n.resp??"–"}</b><span>respiri/min</span></div>
     <div><b class="num">${n.stress??"–"}</b><span>stress nel sonno</span></div><div><b class="num">${n.wakes??"–"}</b><span>risvegli</span></div><div><b class="num">${n.remPct??"–"}%</b><span>REM (ideale 21-31)</span></div></div>
+   ${(n.naps||[]).length?`<p class="small"><b>Pisolino</b> ${n.naps.map(x=>(x.start?esc(x.start)+"–"+esc(x.end)+" · ":"")+hm(x.min)).join(", ")} · totale con la notte <b>${hm((n.min||0)+(n.napMin||0))}</b></p>`:""}
    ${n.note?`<p class="sub small">${esc(n.note)}</p>`:""}`;
   const r=T.ready||{},b=T.bb||{};
   $("#recPanel").hidden=false;
@@ -979,7 +980,7 @@ function renderTodayCard(){
    ${pend.length?`<div class="new"><span style="font-size:18px">🏃</span><span><b>${pend.length===1?"Nuova uscita importata":"Nuove uscite importate"}</b>: ${pend.map(a=>esc(a.name)+" ("+kmf(a.km)+" km)").join(", ")}. Il commento del coach arriva a breve.</span></div>`:""}
    <div class="sess"><span class="eyebrow" style="color:#9fb3bc">${ses?"Oggi":"Prossimo"}</span><b>${esc((ses||next)?.title||"Nessun allenamento in programma")}</b>${(ses||next)?.text?`<span>${esc((ses||next).text)}</span>`:""}${!ses&&next?`<span>${fdate(next.date,{weekday:"long",day:"numeric",month:"short"})}</span>`:""}</div>
    <div class="chips">
-     <div><span>Sonno</span><b>${hm(n.min)}</b><i>${n.score!=null?"punteggio "+n.score:"–"}</i></div>
+     <div><span>Sonno</span><b>${hm((n.min||0)+(n.napMin||0))}</b><i>${n.napMin?"di cui "+hm(n.napMin)+" pisolino":n.score!=null?"punteggio "+n.score:"–"}</i></div>
      <div><span>HRV</span><b>${T.hrv?.night??"–"}</b><i>${esc(T.hrv?.status||"")}</i></div>
      <div><span>Battery</span><b>${b.now??"–"}</b><i>al risveglio ${b.wake??"–"}</i></div>
      <div><span>FC riposo</span><b>${T.rhr??"–"}</b><i>media 7 gg ${T.rhr7??"–"}</i></div></div>
