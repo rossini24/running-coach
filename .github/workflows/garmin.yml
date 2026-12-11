@@ -1,31 +1,44 @@
 name: Sincronizza Garmin
+# Gira in catena: ogni giro sincronizza e, 25 minuti dopo, fa partire il giro successivo.
+# (le esecuzioni programmate di GitHub non sono affidabili; il cron resta solo come riavvio di scorta)
 on:
   schedule:
-    - cron: "17,47 5-23 * * *"   # ogni mezz'ora dalle 6 a mezzanotte e mezza (ora italiana; GitHub usa UTC)
+    - cron: "17 5-23/3 * * *"
   workflow_dispatch: {}
 permissions:
   contents: write
   pages: write
-concurrency:
-  group: garmin-sync
-  cancel-in-progress: false
+  actions: write
 jobs:
   sync:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    concurrency:
+      group: garmin-sync
+      cancel-in-progress: false
     steps:
+      - name: Di notte (1-6) non serve
+        id: ora
+        run: |
+          h=$(TZ=Europe/Rome date +%-H)
+          if [ "$h" -ge 1 ] && [ "$h" -lt 6 ]; then echo "skip=1" >> "$GITHUB_OUTPUT"; fi
       - uses: actions/checkout@v4
+        if: steps.ora.outputs.skip != '1'
       - uses: actions/setup-python@v5
+        if: steps.ora.outputs.skip != '1'
         with:
           python-version: "3.12"
-      - run: pip install "garminconnect==0.3.22" cryptography
+      - if: steps.ora.outputs.skip != '1'
+        run: pip install "garminconnect==0.3.22" cryptography
       - name: Scarica i dati da Garmin
+        if: steps.ora.outputs.skip != '1'
         env:
           STATE_KEY: ${{ secrets.STATE_KEY }}
           GARMIN_TOKENS: ${{ secrets.GARMIN_TOKENS }}
           MAP_PW: ${{ secrets.MAP_PW }}
         run: python tools/garmin_sync.py
       - name: Pubblica
+        if: steps.ora.outputs.skip != '1'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -34,5 +47,19 @@ jobs:
           git add data.json tracks.enc garmin.enc
           if git diff --cached --quiet; then echo "niente di nuovo"; exit 0; fi
           git commit -m "Sync Garmin $(TZ=Europe/Rome date '+%d/%m %H:%M')"
-          git push
+          git pull --rebase && git push
           gh api -X POST "repos/${GITHUB_REPOSITORY}/pages/builds" || true
+  next:
+    needs: sync
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Aspetta e fai partire il giro successivo
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sleep 1500
+          n=$(gh api "repos/${GITHUB_REPOSITORY}/actions/workflows/garmin.yml/runs?per_page=10" --jq "[.workflow_runs[]|select(.id!=${GITHUB_RUN_ID} and (.status==\"queued\" or .status==\"in_progress\" or .status==\"waiting\"))]|length")
+          if [ "$n" -gt 0 ]; then echo "c'è già un altro giro in corso"; exit 0; fi
+          gh api -X POST "repos/${GITHUB_REPOSITORY}/actions/workflows/garmin.yml/dispatches" -f ref=main
