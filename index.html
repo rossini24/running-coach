@@ -192,6 +192,10 @@ nav.bar button[aria-current="page"]{color:var(--accent)}
 .mpRun .l{display:flex;flex-direction:column;min-width:0;flex:1}
 .mpRun b{font-family:var(--display);font-size:20px;letter-spacing:.02em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mpRun span{font-size:12px;color:#a9b6bc}
+.mpRun .note{color:#dbe4e8;font-size:12.5px;line-height:1.4;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;margin-top:3px}
+.mpRun .note:empty{display:none}
+.mpRun .open{color:#4fb0dc;font-size:12.5px;font-weight:600;cursor:pointer;margin-top:3px}
+.mpRun{align-items:flex-start}
 .mpRB{width:40px;height:40px;border-radius:50%;border:0;background:#4fb0dc;color:#06131a;font-size:16px;cursor:pointer;flex:none}
 #mpRunX{background:rgba(255,255,255,.1);color:#eef3f5}
 .mpBar{display:flex;gap:10px;flex-wrap:wrap;justify-content:space-between}
@@ -380,7 +384,7 @@ nav.bar .in{grid-template-columns:repeat(5,1fr)!important}
         <div id="mpMap"></div>
         <div class="mpLegend" id="mpLegend"></div>
         <div class="mpRun" id="mpRun" hidden>
-          <div class="l"><b id="mpRunName"></b><span id="mpRunSub"></span></div>
+          <div class="l"><b id="mpRunName"></b><span id="mpRunSub"></span><span id="mpRunNote" class="note"></span><a id="mpRunOpen" class="open" hidden>Commento completo del coach ›</a></div>
           <button class="mpRB" id="mpRunPlay" aria-label="Rivedi la corsa">▶</button>
           <button class="mpRB" id="mpRunX" aria-label="Chiudi">✕</button>
         </div>
@@ -1178,6 +1182,8 @@ function mpHighlight(ai,replay,keepView){
   if(!keepView)m.fitBounds(mpBounds([a]),{padding:36,duration:800,pitch:MP.t3d?55:0});
   $("#mpRun").hidden=false;$("#mpRunName").textContent=a.n;
   $("#mpRunSub").textContent=`${fdate(a.d,{weekday:"short",day:"numeric",month:"long",year:"numeric"})} · ${kmf(a.km2/1000,1)} km · ${a.r} · ${Math.round(a.newKm/a.km2*100)}% strade nuove`;
+  const nt=NOTES[a.id];$("#mpRunName").textContent=nt?.title||a.n;$("#mpRunNote").textContent=nt?.plus||"";
+  const op=$("#mpRunOpen"),hasDet=acts().some(x=>x.id===a.id);op.hidden=!hasDet;op.textContent=nt?"Commento completo del coach ›":"Apri l'attività ›";op.onclick=()=>openDetail(a.id);
   $("#mpRunPlay").onclick=()=>mpHighlight(ai,true);$("#mpRunX").onclick=mpClearHl;
   if(!replay){set(full.length);return}
   const T=Math.min(14000,4000+a.km2/4),t0=performance.now();
@@ -1223,7 +1229,7 @@ function mpStats(){
   $("#mpRegions").innerHTML=R.map(([k,v])=>`<button class="mpItem" data-p="${esc(k)}"><span class="l"><span>${esc(k)}</span><span class="tiny sub">${v.n} ${v.n===1?"uscita":"uscite"} · ultima ${fdate(v.last,{day:"numeric",month:"short",year:"numeric"})}</span></span><b>${kmf(v.km,0)} km</b></button>`).join("");
   $$("#mpRegions .mpItem").forEach(b=>b.onclick=()=>{MP.place=b.dataset.p;$$("#mpPlaces .chip").forEach(x=>x.classList.toggle("on",x.dataset.p===MP.place));mpFitPlace();$("#mpMap").scrollIntoView({behavior:"smooth",block:"center"})});
   // ultime uscite, per il replay
-  $("#mpRecent").innerHTML=A.map((a,i)=>({a,i})).slice(-6).reverse().map(({a,i})=>`<button class="mpItem" data-ai="${i}"><span class="l"><span>${esc(a.n)}</span><span class="tiny sub">${fdate(a.d,{weekday:"short",day:"numeric",month:"short"})} · ${esc(a.r)}</span></span><b>${kmf(a.km2/1000,1)}</b></button>`).join("");
+  $("#mpRecent").innerHTML=A.map((a,i)=>({a,i})).slice(-6).reverse().map(({a,i})=>`<button class="mpItem" data-ai="${i}"><span class="l"><span>${esc(NOTES[a.id]?.title||a.n)}</span><span class="tiny sub">${fdate(a.d,{weekday:"short",day:"numeric",month:"short"})} · ${esc(a.r)}</span></span><b>${kmf(a.km2/1000,1)}</b></button>`).join("");
   $$("#mpRecent .mpItem").forEach(b=>b.onclick=()=>mpHighlight(+b.dataset.ai,true));
 }
 function mpOpen(){
