@@ -1,0 +1,37 @@
+{
+ "name": "Lungo a blocchi 25 km",
+ "date": "2026-12-19",
+ "minutes": 140,
+ "description": "6 km facili, 3 × (4 km a ritmo maratona 5:05-5:10 + 1 km facile), 4 km facili o progressivi. Sopra i 170 di battito in un blocco: 5:15. Gel ogni 40-45'.",
+ "steps": [
+  {
+   "type": "warmup",
+   "km": 6,
+   "note": "facile 6:20-6:40"
+  },
+  {
+   "repeat": 3,
+   "steps": [
+    {
+     "type": "interval",
+     "km": 4,
+     "pace": [
+      "5:10",
+      "5:05"
+     ],
+     "note": "ritmo maratona"
+    },
+    {
+     "type": "recovery",
+     "km": 1,
+     "note": "facile 6:10-6:20"
+    }
+   ]
+  },
+  {
+   "type": "cooldown",
+   "km": 4,
+   "note": "facile, o progressivo 5:30 → 5:15"
+  }
+ ]
+}
