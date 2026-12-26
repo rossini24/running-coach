@@ -26,6 +26,12 @@ for f in sorted(glob.glob(os.path.join(ROOT, "percorso/req/*.json"))):
     R = get(url); r = R["routes"][0]
     for w, p in zip(R["waypoints"], pts): print("  punto", p[2], "agganciato a", round(w["distance"]), "m dal sentiero", w.get("name"))
     C = [(c[1], c[0]) for c in r["geometry"]["coordinates"]]
+    # cime fuori dal grafo pedonale (sentieri ripidi non mappati come percorribili): andata e ritorno in linea retta dal punto agganciato
+    for w, p in zip(R["waypoints"], pts):
+        if w["distance"] > 50:
+            sn = (w["location"][1], w["location"][0]); k = min(range(len(C)), key=lambda i: dist(C[i], sn))
+            C = C[:k + 1] + [(p[0], p[1]), C[k]] + C[k + 1:]
+            print("  aggiunta andata e ritorno verso", p[2])
     # quota ogni ~50 m
     cum = [0]
     for i in range(1, len(C)): cum.append(cum[-1] + dist(C[i-1], C[i]))
