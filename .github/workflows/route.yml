@@ -1,0 +1,21 @@
+name: Calcola percorso
+on:
+  push:
+    paths: ["percorso/req/**"]
+  workflow_dispatch: {}
+permissions:
+  contents: write
+jobs:
+  route:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: python tools/route.py
+      - run: |
+          git config user.name "Percorsi"
+          git config user.email "actions@users.noreply.github.com"
+          git add percorso
+          git diff --cached --quiet && exit 0
+          git commit -m "Percorso calcolato"
+          git pull --rebase && git push
